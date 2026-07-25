@@ -1,0 +1,44 @@
+name: Release Gate
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release-gate:
+    name: release-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify promotion evidence in PR body
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.notice('merge_group event: branch rules and preceding checks provide evidence linkage.');
+              return;
+            }
+            const body = pr.body || '';
+            const required = [
+              'Original-PR:',
+              'Promotion-From:',
+              'Evidence:',
+              'Rollback:'
+            ];
+            const missing = required.filter(x => !body.includes(x));
+            if (missing.length) core.setFailed(`Missing release evidence fields: ${missing.join(', ')}`);
+      - name: Release authorization boundary
+        run: |
+          echo 'Human approvals, CODEOWNERS, successful staging deployment, and rulesets'
+          echo 'must enforce final authorization. This workflow does not self-approve.'

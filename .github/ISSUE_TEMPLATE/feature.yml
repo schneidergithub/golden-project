@@ -1,0 +1,41 @@
+name: Feature
+about: PI-sized customer or system outcome
+labels: ['type:feature', 'delivery:backlog']
+body:
+  - type: input
+    id: parent
+    attributes:
+      label: Parent epic
+      placeholder: '#123'
+    validations: {required: true}
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Feature outcome
+    validations: {required: true}
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use observable, testable conditions.
+    validations: {required: true}
+  - type: textarea
+    id: nfr
+    attributes:
+      label: Nonfunctional requirements
+      description: Security, performance, reliability, accessibility, privacy, and operability.
+  - type: textarea
+    id: telemetry
+    attributes:
+      label: Measurement and observability
+    validations: {required: true}
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Proposed implementation origin
+      options: [Human, AI, Human and AI, Unknown]
+    validations: {required: true}

@@ -1,0 +1,42 @@
+version: 1
+budgets:
+  admission:
+    target_seconds: 30
+    hard_timeout_minutes: 2
+  intake:
+    target_minutes: 2
+    hard_timeout_minutes: 5
+  development:
+    target_minutes: 15
+    hard_timeout_minutes: 30
+  staging:
+    target_minutes: 45
+    hard_timeout_minutes: 90
+  release:
+    target_minutes: 10
+    hard_timeout_minutes: 20
+
+concurrency:
+  admission: 'admission-${pull_request_number}'
+  intake: 'intake-${pull_request_number}'
+  development: 'development-${head_sha}'
+  staging: 'staging-environment'
+  release: 'release-${head_sha}'
+
+cancellation:
+  cancel_superseded_pr_runs: true
+  preserve_staging_deployments: true
+  preserve_release_runs: true
+
+test_selection:
+  intake: changed_files_and_dependency_graph
+  development: full_unit_plus_impacted_integration
+  staging: risk_based_e2e_plus_full_smoke
+  main: evidence_verification_only
+
+cost_controls:
+  reject_oversized_undecomposed_prs: true
+  cache_dependencies: true
+  upload_evidence_once: true
+  reuse_immutable_artifacts_between_tiers: preferred
+  prohibit_duplicate_security_scans_without_new_artifact: true

@@ -1,0 +1,139 @@
+version: 1
+strategy: isolated-squash-commit
+
+branches:
+  intake:
+    purpose: cheap deterministic rejection and change isolation
+    required_checks: [admission-policy, intake-gate]
+    merge_method: squash
+    merge_queue: recommended
+    approvals:
+      low: 0
+      medium: 0
+      high: 1
+      critical: 1
+    maximum_ci_minutes: 5
+    secrets_allowed: false
+
+  development:
+    purpose: curated integration and functional confidence
+    required_checks: [development-gate]
+    merge_method: squash
+    merge_queue: recommended
+    approvals:
+      low: 0
+      medium: 0
+      high: 1
+      critical: 1
+    maximum_ci_minutes: 30
+    secrets_allowed: false
+
+  staging:
+    purpose: system, deployment, security, and operational confidence
+    required_checks: [staging-gate]
+    required_environment: staging
+    merge_method: squash
+    merge_queue: recommended
+    approvals:
+      low: 1
+      medium: 1
+      high: 1
+      critical: 2
+    maximum_ci_minutes: 90
+    secrets_allowed: protected_environment_only
+
+  main:
+    purpose: final human accountability and release authorization
+    required_checks: [release-gate]
+    required_environment: staging
+    merge_method: squash
+    merge_queue: recommended
+    approvals:
+      low: 2
+      medium: 2
+      high: 2
+      critical: 2
+    require_codeowner: true
+    require_latest_revision_approval: true
+    ai_approvals_count: false
+    secrets_allowed: protected_environment_only
+
+gates:
+  admission-policy:
+    mode: metadata_only
+    checks:
+      - required_pr_sections
+      - diff_size
+      - protected_paths
+      - prohibited_files
+      - declared_origin
+      - declared_dependencies
+      - risk_classification
+
+  intake-gate:
+    permissions: read_only
+    secrets: none
+    checks:
+      - format
+      - changed_file_lint
+      - targeted_type_check
+      - targeted_unit_tests
+      - secret_scan
+      - dependency_policy
+
+  development-gate:
+    permissions: read_only
+    secrets: none
+    checks:
+      - full_build
+      - full_unit_tests
+      - integration_tests
+      - static_analysis
+      - dependency_review
+      - api_compatibility
+      - coverage_regression
+
+  staging-gate:
+    permissions: read_only_then_protected_environment
+    checks:
+      - deploy_staging
+      - e2e_tests
+      - dynamic_security
+      - performance_regression
+      - migration_rehearsal
+      - observability_validation
+      - rollback_validation
+      - sbom_and_attestation
+
+  release-gate:
+    permissions: read_only
+    checks:
+      - complete_evidence_manifest
+      - successful_staging_deployment
+      - no_unresolved_high_findings
+      - rollback_ready
+      - release_notes
+      - human_review
+
+promotion:
+  source_commit: squash_commit
+  maximum_batch_size: 1
+  branch_pattern: promote/pr-{original_pr}/to-{target_tier}-{run_id}
+  preserve_metadata: [original_pr, issue, origin, agent, human_sponsor, risk, dependencies]
+  automatic_pr_creation: true
+  automatic_merge: false
+  retry:
+    creates_new_promotion_branch: true
+    preserve_failed_evidence: true
+  dependency_rules:
+    explicit_references_required: true
+    reject_cycles: true
+    topological_order: true
+    dependency_must_be_at_same_or_higher_tier: true
+
+appeals:
+  allowed_from: [Failed, Rejected]
+  reviewer_role: unofficial_contributor
+  self_review_prohibited: true
+  override_scope: single_pull_request
+  later_gates_not_bypassed: true

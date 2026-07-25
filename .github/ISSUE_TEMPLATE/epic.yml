@@ -1,0 +1,41 @@
+name: Epic
+about: Portfolio-level investment hypothesis
+labels: ['type:epic', 'portfolio:funnel']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: Describe the current condition and affected users or systems.
+    validations: {required: true}
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Benefit hypothesis
+      description: State the expected outcome and why this investment should produce it.
+    validations: {required: true}
+  - type: textarea
+    id: measures
+    attributes:
+      label: Leading indicators and outcome measures
+    validations: {required: true}
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Strategic theme
+      options: [Customer Value, Platform, Security, Reliability, Cost Efficiency, Compliance, Innovation]
+    validations: {required: true}
+  - type: textarea
+    id: mvp
+    attributes:
+      label: Smallest testable change
+    validations: {required: true}
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Known dependencies and constraints
+  - type: textarea
+    id: stop
+    attributes:
+      label: Stop or invalidation conditions
+    validations: {required: true}

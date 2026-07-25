@@ -1,0 +1,75 @@
+version: 1
+# Translate this policy into repository or organization rulesets through the UI,
+# REST API, or an internal bootstrap tool. Begin in evaluate mode.
+
+rulesets:
+  - name: permanent-branch-baseline
+    enforcement_initial: evaluate
+    target: branch
+    include: [intake, development, staging, main]
+    rules:
+      block_force_push: true
+      block_deletion: true
+      require_pull_request: true
+      require_linear_history: true
+      permitted_merge_methods: [squash]
+      require_conversation_resolution: true
+
+  - name: intake-quality
+    enforcement_initial: evaluate
+    target: branch
+    include: [intake]
+    rules:
+      required_status_checks: [admission-policy, intake-gate]
+      merge_queue: recommended
+      required_approvals: 0
+
+  - name: development-quality
+    enforcement_initial: evaluate
+    target: branch
+    include: [development]
+    rules:
+      required_status_checks: [development-gate]
+      merge_queue: recommended
+      required_approvals: 0
+
+  - name: staging-quality
+    enforcement_initial: evaluate
+    target: branch
+    include: [staging]
+    rules:
+      required_status_checks: [staging-gate]
+      required_deployments: [staging]
+      merge_queue: recommended
+      required_approvals: 1
+
+  - name: main-release
+    enforcement_initial: evaluate
+    target: branch
+    include: [main]
+    rules:
+      required_status_checks: [release-gate]
+      required_deployments: [staging]
+      required_approvals: 2
+      require_codeowner_review: true
+      dismiss_stale_approvals: true
+      require_latest_push_approval: true
+      require_signed_commits: recommended
+
+  - name: sensitive-path-review
+    enforcement_initial: evaluate
+    target: push
+    include_paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/CODEOWNERS'
+      - 'security/**'
+      - 'auth/**'
+      - 'crypto/**'
+      - 'infra/**'
+      - 'migrations/**'
+    rules:
+      require_pull_request: true
+      require_codeowner_review: true
+      required_approvals: 1
+      ai_only_approval_prohibited: true

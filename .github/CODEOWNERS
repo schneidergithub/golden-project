@@ -1,0 +1,11 @@
+# Replace placeholders with actual teams.
+*                         @OWNER/core-maintainers
+.github/workflows/        @OWNER/platform-maintainers @OWNER/security-maintainers
+.github/actions/          @OWNER/platform-maintainers @OWNER/security-maintainers
+.github/CODEOWNERS         @OWNER/security-maintainers
+.github/policies/          @OWNER/platform-maintainers @OWNER/security-maintainers
+security/                  @OWNER/security-maintainers
+auth/                      @OWNER/security-maintainers
+crypto/                    @OWNER/security-maintainers
+infra/                     @OWNER/platform-maintainers
+migrations/                @OWNER/data-maintainers

@@ -1,0 +1,87 @@
+name: PR Admission Policy
+
+on:
+  pull_request:
+    branches: [intake]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: admission-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  admission-policy:
+    name: admission-policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate metadata and change envelope without checkout
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+            const required = [
+              '## Outcome',
+              '## Work linkage',
+              '## Provenance',
+              '## Change and risk',
+              '## Test evidence',
+              '## Operational readiness'
+            ];
+            const missing = required.filter(section => !body.includes(section));
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100
+            });
+
+            const protectedPatterns = [
+              /^\.github\/workflows\//,
+              /^\.github\/actions\//,
+              /^\.github\/CODEOWNERS$/,
+              /^security\//,
+              /^auth\//,
+              /^crypto\//,
+              /^infra\//,
+              /^migrations\//
+            ];
+            const prohibitedPatterns = [
+              /\.pem$/i, /\.p12$/i, /\.pfx$/i, /\.key$/i,
+              /^\.env($|\.)/, /id_rsa/i
+            ];
+
+            const protectedFiles = files.filter(f => protectedPatterns.some(p => p.test(f.filename)));
+            const prohibitedFiles = files.filter(f => prohibitedPatterns.some(p => p.test(f.filename)));
+            const changedLines = pr.additions + pr.deletions;
+            const errors = [];
+
+            if (missing.length) errors.push(`Missing PR sections: ${missing.join(', ')}`);
+            if (files.length > 100) errors.push(`PR changes ${files.length} files; decompose or obtain an exception.`);
+            if (changedLines > 2500) errors.push(`PR changes ${changedLines} lines; decompose or obtain an exception.`);
+            if (prohibitedFiles.length) errors.push(`Prohibited sensitive file patterns: ${prohibitedFiles.map(f => f.filename).join(', ')}`);
+            if (!/Origin:\s*(Human|AI|Human and AI|Dependency Bot)/i.test(body)) {
+              errors.push('Origin must be declared in the Provenance section.');
+            }
+
+            await core.summary
+              .addHeading('Admission policy')
+              .addTable([
+                [{data: 'Metric', header: true}, {data: 'Value', header: true}],
+                ['Changed files', String(files.length)],
+                ['Changed lines', String(changedLines)],
+                ['Protected files', String(protectedFiles.length)],
+                ['Prohibited files', String(prohibitedFiles.length)]
+              ])
+              .addRaw(protectedFiles.length
+                ? `\nProtected paths require risk escalation and human review:\n\n${protectedFiles.map(f => `- ${f.filename}`).join('\n')}`
+                : '\nNo protected paths detected.')
+              .write();
+
+            if (errors.length) core.setFailed(errors.join('\n'));

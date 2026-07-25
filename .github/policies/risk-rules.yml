@@ -1,0 +1,66 @@
+version: 1
+base_score: 0
+
+path_rules:
+  - glob: '.github/workflows/**'
+    points: 50
+    reason: CI trust boundary
+  - glob: '.github/actions/**'
+    points: 50
+    reason: reusable action trust boundary
+  - glob: '.github/CODEOWNERS'
+    points: 50
+    reason: review authority
+  - glob: 'security/**'
+    points: 40
+    reason: security control
+  - glob: 'auth/**'
+    points: 40
+    reason: authentication or authorization
+  - glob: 'crypto/**'
+    points: 50
+    reason: cryptography
+  - glob: 'infra/**'
+    points: 35
+    reason: infrastructure
+  - glob: 'migrations/**'
+    points: 30
+    reason: persistent data change
+  - glob: '**/package-lock.json'
+    points: 10
+    reason: dependency graph
+  - glob: '**/requirements*.txt'
+    points: 10
+    reason: dependency graph
+
+change_rules:
+  - condition: changed_files > 50
+    points: 20
+  - condition: changed_lines > 1000
+    points: 20
+  - condition: changed_lines > 300
+    points: 10
+  - condition: adds_dependency
+    points: 15
+  - condition: changes_public_api
+    points: 15
+  - condition: changes_network_egress
+    points: 25
+  - condition: changes_secret_handling
+    points: 40
+  - condition: deletes_tests
+    points: 20
+  - condition: generated_files_over_25_percent
+    points: 10
+
+thresholds:
+  low: {minimum: 0, maximum: 14}
+  medium: {minimum: 15, maximum: 34}
+  high: {minimum: 35, maximum: 59}
+  critical: {minimum: 60}
+
+requirements:
+  low: [standard_gates]
+  medium: [standard_gates, expanded_integration]
+  high: [standard_gates, expanded_integration, codeowner_review]
+  critical: [human_review_before_execution, security_review, codeowner_review]

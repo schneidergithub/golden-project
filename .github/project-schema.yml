@@ -1,0 +1,294 @@
+version: 1
+project:
+  name: Change Promotion Pipeline
+  owner_type: organization
+  short_description: >-
+    SAFe-inspired portfolio, delivery, and technical promotion management for
+    high-volume human and AI collaboration.
+  field_budget:
+    maximum: 50
+    designed_custom_fields: 38
+
+cadence:
+  planning_interval:
+    duration_weeks: 8
+    iterations:
+      duration_weeks: 2
+      count: 4
+  system_demo:
+    every_iterations: 1
+  inspect_and_adapt:
+    every_planning_intervals: 1
+  release:
+    mode: continuous
+
+hierarchy:
+  levels:
+    - strategic_theme
+    - epic
+    - capability
+    - feature
+    - story
+    - enabler
+    - pull_request
+    - promotion_pull_request
+  capability_optional: true
+
+fields:
+  - name: Work Item Type
+    type: single_select
+    required: true
+    options: [Epic, Capability, Feature, Story, Enabler, Defect, Improvement, Experiment, Pull Request]
+
+  - name: Strategic Theme
+    type: single_select
+    options: [Customer Value, Platform, Security, Reliability, Cost Efficiency, Compliance, Innovation]
+
+  - name: Portfolio State
+    type: single_select
+    options: [Funnel, Reviewing, Analyzing, Portfolio Backlog, Implementing, Validating, Done, Deferred, Rejected, Stopped, Superseded]
+
+  - name: Delivery State
+    type: single_select
+    options: [Backlog, Ready, In Progress, Code Complete, Integrating, Staged, Released, Measuring, Done, Blocked]
+
+  - name: Promotion State
+    type: single_select
+    options: [Not Applicable, Submitted, Intake Running, Intake Passed, Development Running, Development Passed, Staging Running, Staging Passed, Human Review, Released, Failed, Rejected, Blocked, Appealed]
+
+  - name: Promotion Tier
+    type: single_select
+    options: [None, Submission, Intake, Development, Staging, Main]
+
+  - name: Planning Interval
+    type: iteration
+    duration_days: 56
+
+  - name: Iteration
+    type: iteration
+    duration_days: 14
+
+  - name: PI Objective
+    type: text
+
+  - name: ART or Value Stream
+    type: single_select
+    options: [Developer Platform, Product Application, Security and Compliance, Data and Analytics, Benchmark Development]
+
+  - name: Component
+    type: text
+
+  - name: Work Type
+    type: single_select
+    options: [Business Feature, Defect, Security, Architecture Enabler, Infrastructure Enabler, Compliance, Technical Debt, Improvement, Experiment]
+
+  - name: Class of Service
+    type: single_select
+    options: [Standard, Fixed Date, Expedite, Security Emergency, Compliance Required, Experiment]
+
+  - name: Business Value
+    type: number
+    range: {minimum: 1, maximum: 10}
+    authoritative_owner: human
+
+  - name: Time Criticality
+    type: number
+    range: {minimum: 1, maximum: 10}
+    authoritative_owner: human
+
+  - name: Risk Reduction Opportunity Enablement
+    type: number
+    range: {minimum: 1, maximum: 10}
+    authoritative_owner: human
+
+  - name: Job Size
+    type: number
+    range: {minimum: 1, maximum: 10}
+
+  - name: WSJF Score
+    type: number
+    formula: (Business Value + Time Criticality + Risk Reduction Opportunity Enablement) / Job Size
+    calculated_by: automation
+
+  - name: Confidence
+    type: single_select
+    options: [Low, Medium, High]
+
+  - name: Risk Level
+    type: single_select
+    options: [Low, Medium, High, Critical]
+    calculated_by: automation
+
+  - name: Origin
+    type: single_select
+    options: [Human, AI, Human and AI, Dependency Bot, Unknown]
+
+  - name: AI Agent
+    type: text
+
+  - name: Human Sponsor
+    type: text
+    format: GitHub login
+
+  - name: Epic Owner
+    type: text
+    format: GitHub login
+
+  - name: Technical Owner
+    type: text
+    format: GitHub login
+
+  - name: Dependencies
+    type: text
+    format: comma-separated issue or pull request references
+
+  - name: Blocked Reason
+    type: single_select
+    options: [None, Dependency, Decision, Environment, Review Capacity, CI Capacity, Test Failure, Security Finding, Scope, External]
+
+  - name: Failure Category
+    type: single_select
+    options: [None, Metadata, Policy, Lint, Build, Unit Test, Integration Test, E2E Test, Security, Performance, Deployment, Review, Dependency, Flaky Test]
+
+  - name: Target Branch
+    type: single_select
+    options: [None, intake, development, staging, main]
+
+  - name: Original PR
+    type: text
+
+  - name: Current Promotion PR
+    type: text
+
+  - name: Target Environment
+    type: single_select
+    options: [None, Preview, Integration, Staging, Production]
+
+  - name: Flow Start Date
+    type: date
+
+  - name: Released Date
+    type: date
+
+  - name: Outcome Status
+    type: single_select
+    options: [Not Measured, Measuring, Met, Partially Met, Not Met, Invalidated]
+
+  - name: CI Cost Minutes
+    type: number
+    calculated_by: automation
+
+  - name: Appeal Status
+    type: single_select
+    options: [Not Applicable, Requested, Under Review, Accepted, Rejected]
+
+  - name: Rollback Ready
+    type: single_select
+    options: [Not Required, No, Yes]
+
+states:
+  portfolio:
+    initial: Funnel
+    transitions:
+      Funnel: [Reviewing, Rejected, Deferred]
+      Reviewing: [Analyzing, Rejected, Deferred]
+      Analyzing: [Portfolio Backlog, Rejected, Deferred]
+      Portfolio Backlog: [Implementing, Deferred, Stopped]
+      Implementing: [Validating, Stopped]
+      Validating: [Done, Implementing, Stopped]
+
+  delivery:
+    initial: Backlog
+    transitions:
+      Backlog: [Ready, Blocked]
+      Ready: [In Progress, Blocked]
+      In Progress: [Code Complete, Blocked]
+      Code Complete: [Integrating, In Progress, Blocked]
+      Integrating: [Staged, In Progress, Blocked]
+      Staged: [Released, Integrating, Blocked]
+      Released: [Measuring, Done]
+      Measuring: [Done, In Progress]
+
+  promotion:
+    initial: Submitted
+    transitions:
+      Submitted: [Intake Running, Rejected, Blocked]
+      Intake Running: [Intake Passed, Failed, Rejected]
+      Intake Passed: [Development Running, Blocked]
+      Development Running: [Development Passed, Failed, Blocked]
+      Development Passed: [Staging Running, Blocked]
+      Staging Running: [Staging Passed, Failed, Blocked]
+      Staging Passed: [Human Review, Blocked]
+      Human Review: [Released, Rejected, Blocked]
+      Failed: [Submitted, Appealed, Rejected]
+      Appealed: [Submitted, Rejected]
+
+wip_limits:
+  Epic:
+    Analyzing: 3
+  Feature:
+    In Progress: 2
+  Promotion:
+    Development Running: 5
+    Staging Running: 3
+    Human Review: 5
+  High Risk Work:
+    In Progress: 1
+
+capacity_allocation:
+  default:
+    Business Feature: 50
+    Defect: 20
+    Architecture Enabler: 10
+    Infrastructure Enabler: 5
+    Security: 10
+    Improvement: 5
+  total_percent: 100
+
+views:
+  - name: Portfolio Kanban
+    layout: board
+    filter: 'Work Item Type:Epic'
+    group_by: Portfolio State
+    sort: WSJF Score desc
+
+  - name: Current PI Objectives
+    layout: table
+    filter: 'Planning Interval:@current'
+    group_by: PI Objective
+    fields: [Title, PI Objective, Business Value, Outcome Status, Epic Owner]
+
+  - name: ART Delivery
+    layout: board
+    filter: 'Planning Interval:@current'
+    group_by: Delivery State
+    slice_by: ART or Value Stream
+
+  - name: Promotion Funnel
+    layout: board
+    filter: 'Work Item Type:"Pull Request"'
+    group_by: Promotion State
+    sort: Risk Level desc
+
+  - name: Human Review Queue
+    layout: table
+    filter: 'Promotion State:"Human Review"'
+    group_by: Technical Owner
+    sort: Class of Service asc, Time Criticality desc
+
+  - name: Dependencies
+    layout: table
+    filter: '-Dependencies:""'
+    group_by: Blocked Reason
+    sort: Time Criticality desc
+
+  - name: Inspect and Adapt
+    layout: board
+    filter: 'Work Item Type:Improvement'
+    group_by: Delivery State
+
+controls:
+  ai_may_recommend: [Business Value, Time Criticality, Risk Reduction Opportunity Enablement, Job Size, Risk Level]
+  human_authoritative: [Business Value, Time Criticality, Funding, Capacity Allocation, Risk Acceptance, Main Approval]
+  expedite_requires: [Reason, Human Owner, Expiration Date]
+  completion_requires: [Acceptance Evidence, Security Evidence, Operational Ownership, Outcome Measure]

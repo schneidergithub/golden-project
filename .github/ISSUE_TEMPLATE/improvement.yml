@@ -1,0 +1,35 @@
+name: Inspect and Adapt Improvement
+about: System-level improvement experiment
+labels: ['type:improvement', 'source:inspect-and-adapt']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and baseline
+    validations: {required: true}
+  - type: textarea
+    id: root
+    attributes:
+      label: Suspected root cause
+    validations: {required: true}
+  - type: textarea
+    id: countermeasure
+    attributes:
+      label: Countermeasure or experiment
+    validations: {required: true}
+  - type: textarea
+    id: measure
+    attributes:
+      label: Success measure and target
+    validations: {required: true}
+  - type: input
+    id: expiration
+    attributes:
+      label: Review or expiration date
+      placeholder: YYYY-MM-DD
+    validations: {required: true}

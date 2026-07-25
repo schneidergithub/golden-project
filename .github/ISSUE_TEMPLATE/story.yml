@@ -1,0 +1,35 @@
+name: Story or Enabler
+about: Small implementation outcome
+labels: ['delivery:backlog']
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Work type
+      options: [Story, Architecture Enabler, Infrastructure Enabler, Security, Defect, Technical Debt]
+    validations: {required: true}
+  - type: input
+    id: parent
+    attributes:
+      label: Parent feature
+      placeholder: '#123'
+    validations: {required: true}
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Intended outcome
+    validations: {required: true}
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations: {required: true}
+  - type: textarea
+    id: test
+    attributes:
+      label: Test approach
+    validations: {required: true}
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
